@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- #3 Fix removing the accounts of the test app: the server stopped at startup and the accounts stayed. The build
+  script gets `REMOVE_ACCOUNTS=1`, and CI removes the accounts and writes them again.
+
 ## 2.0.0
 
 - First release: steps for the account menu of the standard login buttons (sign in, its refusals, sign out, the forms
