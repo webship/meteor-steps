@@ -1,0 +1,76 @@
+<head>
+  <title>Tasks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body>
+  {{> layout}}
+</body>
+
+<template name="layout">
+  <header class="site-header">
+    <nav aria-label="Account">{{> loginButtons align="right"}}</nav>
+  </header>
+  <main>
+    <h1>Welcome to Meteor!</h1>
+
+    {{> hello}}
+    {{> info}}
+    {{#if currentUser}}
+      {{> tasks}}
+    {{else}}
+      <p class="signed-out">Sign in to see the tasks.</p>
+    {{/if}}
+  </main>
+</template>
+
+<template name="hello">
+  <button>Click Me</button>
+  <p>You've pressed the button {{counter}} times.</p>
+</template>
+
+<template name="info">
+  <h2>Learn Meteor!</h2>
+  <ul>
+    <li><a href="https://www.meteor.com/try" target="_blank">Do the Tutorial</a></li>
+    <li><a href="http://guide.meteor.com" target="_blank">Follow the Guide</a></li>
+    <li><a href="https://docs.meteor.com" target="_blank">Read the Docs</a></li>
+    <li><a href="https://forums.meteor.com" target="_blank">Discussions</a></li>
+  </ul>
+</template>
+
+<template name="tasks">
+  <section class="tasks" aria-labelledby="tasks-heading">
+    <h2 id="tasks-heading">Tasks ({{incompleteCount}})</h2>
+    <p class="role">Your role: {{role}}</p>
+    <form class="new-task" aria-label="Add a task">
+      <label for="new-task-text">New task</label>
+      <input id="new-task-text" type="text" name="text" placeholder="Type to add new tasks" autocomplete="off">
+      <button type="submit">Add task</button>
+    </form>
+    {{#if error}}
+      <p class="error" role="alert">{{error}}</p>
+    {{/if}}
+    <button type="button" class="hide-completed" aria-pressed="{{hideCompleted}}">Hide completed tasks</button>
+    {{#if Template.subscriptionsReady}}
+      <ul class="task-list" aria-label="Tasks">
+        {{#each tasks}}
+          {{> task}}
+        {{else}}
+          <li class="empty">No tasks.</li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p role="status">Loading the tasks…</p>
+    {{/if}}
+  </section>
+</template>
+
+<template name="task">
+  <li class="task {{#if checked}}checked{{/if}}">
+    <input type="checkbox" id="task-{{_id}}" class="toggle-checked" checked={{checked}}>
+    <label for="task-{{_id}}">{{text}}</label>
+    <span class="owner">by {{username}}</span>
+    <button type="button" class="delete">Delete<span class="visually-hidden"> {{text}}</span></button>
+  </li>
+</template>

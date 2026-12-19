@@ -1,0 +1,10 @@
+body { font-family: sans-serif; max-width: 48rem; margin: 0 auto; padding: 1rem; }
+.site-header { display: flex; justify-content: flex-end; min-height: 2.5rem; }
+.tasks { margin-top: 2rem; }
+.new-task { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; }
+.task-list { list-style: none; padding: 0; }
+.task { display: flex; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #ddd; }
+.task.checked label { text-decoration: line-through; color: #666; }
+.owner { color: #555; font-size: .9em; }
+.error { color: #a00; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
