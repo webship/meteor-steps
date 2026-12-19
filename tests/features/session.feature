@@ -35,7 +35,7 @@ Feature: The session and the account menu
     And I log in with the username "editor" and the password "wrong-password"
     Then I should see the account error message "Something went wrong. Please check your credentials."
     And I should not be logged in
-    When I log in with the username "no-such-account" and the password "dD.123123ddd"
+    When I log in with the username "no-such-account" and the password "Whatever-123!"
     Then I should see the account error message "Something went wrong. Please check your credentials."
     And I should not be logged in
 
