@@ -23,7 +23,8 @@ async function applyAccountsFile(file) {
   for (const username of plan.remove || []) {
     const user = await Meteor.users.findOneAsync({ username });
     if (user) {
-      await Roles.removeUsersFromRolesAsync(user._id, Roles.getAllRoles().fetch().map((r) => r._id));
+      // On the server a cursor's fetch() is a promise: the role assignments go by the account's id.
+      await Meteor.roleAssignment.removeAsync({ 'user._id': user._id });
       await Meteor.users.removeAsync(user._id);
       console.log(`webship-test: removed the account ${username}`);
     }

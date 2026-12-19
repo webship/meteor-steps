@@ -284,7 +284,7 @@ project of type `generic` (the framework has no DDEV type of its own), the web c
 The test app ships in the npm package too (`site/`): the Webship Workspace's builder takes it from there.
 
 Settings: `PROJECT_NAME`, `SITE_DIR`, `METEOR_RELEASE`, `ACCOUNT_PASSWORD`, `MEMORY_LIMIT`; `ACCOUNTS_ONLY=1` makes the
-accounts again, `COUNTS_ONLY=1` prints what the app holds.
+accounts again, `REMOVE_ACCOUNTS=1` removes them, `COUNTS_ONLY=1` prints what the app holds.
 
 ## Not covered
 

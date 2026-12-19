@@ -1,6 +1,6 @@
 {
   "name": "@webship-js/meteor-steps",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Cucumber step definitions for apps of the full-stack JavaScript framework Meteor, a pack for webship-js (Playwright and Cucumber): the account menu of the standard login buttons (sign in, its refusals, sign out, create-account refusals, the reset-password mail and link, the password change), who is signed in, the live connection to the server (lost and back), the data of a page and the server's answers waited on through the framework's own signals, server methods with their refusals, changes shown at once and confirmed or undone by the server, changes made in another browser that show without a reload, and the production mode. What a scenario makes is removed at its end.",
   "main": "tests/step-definitions/meteor-helpers.js",
   "files": [

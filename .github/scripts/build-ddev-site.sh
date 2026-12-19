@@ -19,6 +19,7 @@
 #   ACCOUNT_PASSWORD  the password of the accounts below             (default dD.123123ddd)
 #   MEMORY_LIMIT      the memory cap of the web container            (default 2g: the production build needs it)
 #   ACCOUNTS_ONLY     1: build nothing; write the accounts below again
+#   REMOVE_ACCOUNTS   1: build nothing; remove the accounts below
 #   COUNTS_ONLY       1: build nothing; print what the app holds (accounts, tasks), to compare runs
 #
 # The accounts are configuration: this script writes them (the server reads a
@@ -75,7 +76,11 @@ wait_for_app() {
 # The accounts (see the header): a file only its owner reads, which the server
 # applies and deletes when it starts.
 write_accounts() {
-  (umask 077; printf '{"password":%s,"add":%s}\n' "$(printf '%s' "$ACCOUNT_PASSWORD" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" "$ACCOUNTS" > .ddev/meteor-accounts.json)
+  if [ "${1:-add}" = remove ]; then
+    (umask 077; printf '{"remove":%s}\n' "$(printf '%s' "$ACCOUNTS" | python3 -c 'import json,sys; print(json.dumps([a["username"] for a in json.load(sys.stdin)]))')" > .ddev/meteor-accounts.json)
+  else
+    (umask 077; printf '{"password":%s,"add":%s}\n' "$(printf '%s' "$ACCOUNT_PASSWORD" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')" "$ACCOUNTS" > .ddev/meteor-accounts.json)
+  fi
   restart_app
   wait_for_app
   local attempt
@@ -96,6 +101,10 @@ counts() {
 
 if [ "${ACCOUNTS_ONLY:-}" = "1" ]; then
   write_accounts
+  exit 0
+fi
+if [ "${REMOVE_ACCOUNTS:-}" = "1" ]; then
+  write_accounts remove
   exit 0
 fi
 if [ "${COUNTS_ONLY:-}" = "1" ]; then
