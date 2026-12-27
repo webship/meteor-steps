@@ -8,7 +8,7 @@
 // run, or of another scenario, is never taken for the one a step waits on.
 
 const { Before, When, Then } = require('@cucumber/cucumber');
-const { friendly, gotoUrl } = require('webship-js/tests/step-definitions/webship');
+const { friendly, gotoUrl, OWN_LENGTH, readUntil } = require('webship-js/tests/step-definitions/webship');
 const {
   clean,
   listed,
@@ -20,6 +20,9 @@ const {
   mailFor,
   mailText,
   forgetSession,
+  long,
+  lookupBudget,
+  mailBudget,
 } = require('./meteor-helpers');
 
 // The start of each scenario: mail older than this is not the scenario's.
@@ -44,16 +47,16 @@ function recipient(world, who) {
  * Example #4: Then an email should be sent to "administrator" with the subject "How to verify email address on Tasks"
  * Example #5: And an email should be sent to "editor" with the subject "How to reset your password on Tasks"
  */
-Then(/^an email should be sent to "([^"]*)" with the subject "([^"]*)"$/, { timeout: 60000 }, async function (who, subject) {
+Then(/^an email should be sent to "([^"]*)" with the subject "([^"]*)"$/, OWN_LENGTH, long(async function (who, subject) {
   const address = recipient(this, who);
   const wanted = clean(subject).toLowerCase();
   const since = this.meteorScenarioStart || 0;
   const found = await eventually(this, async () => (await mailFor(this, address)).filter((m) => m.date >= since), (list) => list.some((m) => m.subject.toLowerCase() === wanted), (list) => ({
     message: `No email with the subject "${subject}" reached ${address} during this scenario. It got ${list.length ? listed(list.map((m) => m.subject)) : 'none'}.`,
     hint: `The app sends its mail to the mail catcher at ${mailRoot(this)} (worldParameters.mailUrl); check its mail settings (DDEV: MAIL_URL=smtp://127.0.0.1:1025 in the web container).`,
-  }), 30000);
+  }), mailBudget(this));
   this.meteorLastMail = found.find((m) => m.subject.toLowerCase() === wanted);
-});
+}));
 
 /**
  * Open in the browser the link of the newest mail an address got during this
@@ -68,7 +71,7 @@ Then(/^an email should be sent to "([^"]*)" with the subject "([^"]*)"$/, { time
  * Example #4: When I open the "reset-password" link in the email to "editor"
  * Example #5: And I open the link in the email to "administrator"
  */
-When(/^(I |we )*open the( "([^"]*)")* link in the email to "([^"]*)"$/, { timeout: 60000 }, async function (pronounCase, partCase, who) {
+When(/^(I |we )*open the( "([^"]*)")* link in the email to "([^"]*)"$/, OWN_LENGTH, long(async function (pronounCase, partCase, who) {
   const part = partCase ? partCase.trim().replace(/^"|"$/g, '') : '';
   const address = recipient(this, who);
   const since = this.meteorScenarioStart || 0;
@@ -89,7 +92,7 @@ When(/^(I |we )*open the( "([^"]*)")* link in the email to "([^"]*)"$/, { timeou
   await gotoUrl(this.page, link);
   forgetSession(this);
   await client(this);
-});
+}));
 
 /**
  * Assert that no mail reached an address during this scenario. The app sends
@@ -105,13 +108,9 @@ When(/^(I |we )*open the( "([^"]*)")* link in the email to "([^"]*)"$/, { timeou
 Then(/^no email should be sent to "([^"]*)"$/, async function (who) {
   const address = recipient(this, who);
   const since = this.meteorScenarioStart || 0;
-  const deadline = Date.now() + 2000;
-  for (;;) {
-    const list = (await mailFor(this, address)).filter((m) => m.date >= since);
-    if (list.length) {
-      throw friendly({ message: `${address} got ${list.length} email(s) during this scenario: ${listed(list.map((m) => m.subject))}.`, hint: 'The app sends a mail only to an address an account has.' });
-    }
-    if (Date.now() > deadline) return;
-    await this.page.waitForTimeout(250);
+  // A mail that comes a moment late counts too: webship-js's readUntil reads the mail catcher for the lookup length.
+  const list = (await readUntil(this, async () => (await mailFor(this, address)).filter((m) => m.date >= since), (l) => l.length > 0, lookupBudget(this))) || [];
+  if (list.length) {
+    throw friendly({ message: `${address} got ${list.length} email(s) during this scenario: ${listed(list.map((m) => m.subject))}.`, hint: 'The app sends a mail only to an address an account has.' });
   }
 });

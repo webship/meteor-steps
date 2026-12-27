@@ -14,7 +14,7 @@
 // is signed in), and every failure is a friendly error with a hint.
 
 const { Given, When, Then } = require('@cucumber/cucumber');
-const { friendly } = require('webship-js/tests/step-definitions/webship');
+const { friendly, OWN_LENGTH } = require('webship-js/tests/step-definitions/webship');
 const {
   budget,
   clean,
@@ -34,6 +34,8 @@ const {
   menuEntry,
   menuMessage,
   submitMenuForm,
+  long,
+  lookupBudget,
 } = require('./meteor-helpers');
 
 /**
@@ -50,9 +52,9 @@ const {
  * Example #4: And I am a logged in user with the "viewer" user
  * Example #5: Given we are a logged in user with the "administrator" user
  */
-Given(/^(I am |we are )*a logged in user with( the)* "([^"]*)"( user)*$/, { timeout: 120000 }, async function (pronounCase, theCase, handle, userCase) {
+Given(/^(I am |we are )*a logged in user with( the)* "([^"]*)"( user)*$/, OWN_LENGTH, long(async function (pronounCase, theCase, handle, userCase) {
   await logInAs(this, handle);
-});
+}));
 
 /**
  * Log in through the account menu as a person does: open it ("Sign in ▾"),
@@ -67,7 +69,7 @@ Given(/^(I am |we are )*a logged in user with( the)* "([^"]*)"( user)*$/, { time
  * Example #4: And I log in as "editor" with the login form
  * Example #5: When we log in as "viewer" with the login form
  */
-When(/^(I |we )*log in as "([^"]*)" with the login form$/, { timeout: 120000 }, async function (pronounCase, handle) {
+When(/^(I |we )*log in as "([^"]*)" with the login form$/, OWN_LENGTH, long(async function (pronounCase, handle) {
   const user = resolveUser(this, handle);
   await logInThroughTheMenu(this, user.username, user.password);
   const state = await clientState(this.page);
@@ -78,7 +80,7 @@ When(/^(I |we )*log in as "([^"]*)" with the login form$/, { timeout: 120000 }, 
       hint: 'Check the user name and the password of the account in worldParameters.users, and that the build of the app created the account.',
     });
   }
-});
+}));
 
 /**
  * Send the login form of the account menu with a user name (or an address)
@@ -91,9 +93,9 @@ When(/^(I |we )*log in as "([^"]*)" with the login form$/, { timeout: 120000 }, 
  * Example #4: And I log in with the username "" and the password "wrong-password"
  * Example #5: When we log in with the username "no-such-account" and the password "Nothing-at-all-1!"
  */
-When(/^(I |we )*log in with the username "([^"]*)" and the password "([^"]*)"$/, { timeout: 120000 }, async function (pronounCase, username, password) {
+When(/^(I |we )*log in with the username "([^"]*)" and the password "([^"]*)"$/, OWN_LENGTH, long(async function (pronounCase, username, password) {
   await logInThroughTheMenu(this, username, password);
-});
+}));
 
 /** Open the account menu as a visitor and send its login form. */
 async function logInThroughTheMenu(world, username, password) {
@@ -216,7 +218,7 @@ Then(/^the account menu should( not)* offer "([^"]*)"$/, async function (notCase
   await openMenu(this);
   const entry = menuEntry(this, text);
   try {
-    await entry.first().waitFor({ state: notCase ? 'hidden' : 'visible', timeout: notCase ? 2000 : budget(this) });
+    await entry.first().waitFor({ state: notCase ? 'hidden' : 'visible', timeout: notCase ? lookupBudget(this) : budget(this) });
   } catch {
     throw friendly({
       message: `${notCase ? 'Expected the account menu not to offer' : 'Expected the account menu to offer'} "${text}". It offers ${listed(await menuEntries(this))}.`,
@@ -261,10 +263,10 @@ When(/^(I |we )*choose "([^"]*)" in the account menu$/, async function (pronounC
  * Example #4: Then I send the account form
  * Example #5: And we send the account form
  */
-When(/^(I |we )*send the account form$/, { timeout: 120000 }, async function (pronounCase) {
+When(/^(I |we )*send the account form$/, OWN_LENGTH, long(async function (pronounCase) {
   await settled(this);
   await submitMenuForm(this);
-});
+}));
 
 /**
  * Assert the message of the open account menu or dialog: an error ("Something

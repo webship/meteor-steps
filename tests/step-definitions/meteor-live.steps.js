@@ -12,7 +12,7 @@
 // fixed sleep or on the network going quiet (a live connection never does).
 
 const { When, Then } = require('@cucumber/cucumber');
-const { friendly, gotoUrl } = require('webship-js/tests/step-definitions/webship');
+const { friendly, gotoUrl, OWN_LENGTH } = require('webship-js/tests/step-definitions/webship');
 const {
   budget,
   clean,
@@ -26,6 +26,8 @@ const {
   describeState,
   resolveUser,
   signInInPage,
+  long,
+  lookupBudget,
 } = require('./meteor-helpers');
 
 /** Parse the arguments of a server method: a JSON array, or one JSON value. */
@@ -164,7 +166,7 @@ Then(/^(my|our|the) changes should( not)* be waiting for the server$/, async fun
   await eventually(this, () => clientState(this.page), (s) => s && s.methodsWaiting === !notCase, (s) => ({
     message: notCase ? `Changes of the page still wait for the server: ${describeState(s)}.` : `No change of the page waits for the server: ${describeState(s)}.`,
     hint: notCase ? 'Wait for the answer first (I wait for the server to answer), with the page connected.' : 'A change waits while the connection is lost (the connection to the server is lost), or until its answer arrives.',
-  }), notCase ? budget(this) : 2000);
+  }), notCase ? budget(this) : lookupBudget(this));
 });
 
 /**
@@ -318,7 +320,7 @@ Then(/^the server should refuse the call with "([^"]*)"$/, async function (text)
  * Example #4: Given "administrator" calls the server method "tasks.setChecked" in another browser with:
  * Example #5: And "administrator" calls the server method "tasks.remove" in another browser with:
  */
-When(/^"([^"]*)" calls the server method "([^"]*)" in another browser with:$/, { timeout: 120000 }, async function (handle, name, docString) {
+When(/^"([^"]*)" calls the server method "([^"]*)" in another browser with:$/, OWN_LENGTH, long(async function (handle, name, docString) {
   const user = resolveUser(this, handle);
   const args = methodArguments(docString);
   const browser = this.page.context().browser();
@@ -339,7 +341,7 @@ When(/^"([^"]*)" calls the server method "([^"]*)" in another browser with:$/, {
   } finally {
     await context.close().catch(() => {});
   }
-});
+}));
 
 /**
  * Assert that the browser still shows the page it loaded: no reload and no

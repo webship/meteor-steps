@@ -100,6 +100,12 @@ module.exports = {
         editor: account('editor'),
         viewer: account('viewer'),
       },
+      // The wait lengths of webship-js's waitBudget(), in milliseconds: lookup (a "not" check), step (an assertion) and
+      // page. WEBSHIP_WAIT_<KIND> changes one.
+      timeouts: { lookup: 5000, step: 10000, page: 30000 },
+      // The pack's own lengths (milliseconds): long, a step that does a whole flow (a login, a call in another
+      // browser), past webship-js's 45 s step timeout; mail, a mail to reach the mail catcher. METEOR_WAIT_<NAME> wins.
+      meteor: { waits: { long: 120000, mail: 30000 } },
       minWaitTime: {
         page: 3000,
         before_scenario: 0,
