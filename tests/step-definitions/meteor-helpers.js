@@ -18,17 +18,48 @@
 // Everything builds on webship-js's own helpers (`gotoUrl`, `friendly`) so the
 // steps fail the way the core webship-js steps do.
 
-const { gotoUrl, friendly } = require('webship-js/tests/step-definitions/webship');
+const { gotoUrl, friendly, waitBudget, readUntil, withinTimeLimit } = require('webship-js/tests/step-definitions/webship');
 
 /**
- * The per-assertion wait budget: `minWaitTime.page` from cucumber.js, at least
- * 10 seconds. Kept below webship-js's 45 second step timeout.
+ * The per-assertion wait budget: webship-js's step length, `waitBudget(world, 'step')` (WEBSHIP_WAIT_STEP, then
+ * worldParameters.timeouts.step of cucumber.js, 10 seconds), kept below webship-js's 45 second step timeout.
  *
  * @param {object} world
  * @returns {number}
  */
 function budget(world) {
-  return Math.max((world && world.minWaitTime && world.minWaitTime.page) || 0, 10000);
+  return waitBudget(world, 'step');
+}
+
+/** The short wait of something that shows only sometimes, or a "not" check: webship-js's lookup length. */
+function lookupBudget(world) {
+  return waitBudget(world, 'lookup');
+}
+
+/** A length of the pack's own: METEOR_WAIT_<NAME>, then worldParameters.meteor.waits.<name> (ms), else the page length. */
+function packWait(world, name) {
+  const fromEnv = Number(process.env[`METEOR_WAIT_${name.toUpperCase()}`]);
+  const params = world && world.parameters && world.parameters.meteor;
+  const fromConfig = Number(params && params.waits && params.waits[name]);
+  return fromEnv > 0 ? fromEnv : fromConfig > 0 ? fromConfig : waitBudget(world, 'page');
+}
+
+/** How long a mail may take to reach the mail catcher: worldParameters.meteor.waits.mail. */
+function mailBudget(world) {
+  return packWait(world, 'mail');
+}
+
+/**
+ * A step that does a whole flow (a login, a call in another browser, a mail): defined with webship-js's OWN_LENGTH (no
+ * cucumber time limit of its own) and bounded by withinTimeLimit to worldParameters.meteor.waits.long. The wrapper
+ * keeps the step function's arity, which cucumber checks against the step's parameters.
+ */
+function long(fn) {
+  const wrapped = function (...args) {
+    return withinTimeLimit(packWait(this, 'long'), 'The step', () => fn.apply(this, args));
+  };
+  Object.defineProperty(wrapped, 'length', { value: fn.length });
+  return wrapped;
 }
 
 /** White space collapsed and trimmed. */
@@ -75,14 +106,10 @@ function onSite(world) {
  * last value.
  */
 async function eventually(world, read, check, explain, timeout) {
-  const deadline = Date.now() + (timeout || budget(world));
-  let value;
-  for (;;) {
-    value = await read();
-    if (check(value)) return value;
-    if (Date.now() > deadline) throw friendly(explain(value));
-    await world.page.waitForTimeout(100);
-  }
+  // webship-js's readUntil reads again until the check holds, bounded by the step's time limit.
+  const value = await readUntil(world, read, check, timeout || budget(world));
+  if (check(value)) return value;
+  throw friendly(explain(value));
 }
 
 // ---------------------------------------------------------------------------
@@ -359,7 +386,7 @@ async function mailFor(world, address) {
   const url = `${mailRoot(world)}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}&limit=20`;
   let response;
   try {
-    response = await world.page.context().request.get(url, { ignoreHTTPSErrors: true, timeout: 10000 });
+    response = await world.page.context().request.get(url, { ignoreHTTPSErrors: true, timeout: budget(world) });
   } catch (e) {
     throw friendly({ message: `The mail catcher did not answer at ${mailRoot(world)}.`, hint: 'Set worldParameters.mailUrl in cucumber.js (MAIL_URL) to the web address of the mail catcher that receives the mail of the app (DDEV: port 8026 of the site).', cause: e });
   }
@@ -372,13 +399,16 @@ async function mailFor(world, address) {
 
 /** The text of a message of the mail catcher. */
 async function mailText(world, id) {
-  const response = await world.page.context().request.get(`${mailRoot(world)}/api/v1/message/${id}`, { ignoreHTTPSErrors: true, timeout: 10000 });
+  const response = await world.page.context().request.get(`${mailRoot(world)}/api/v1/message/${id}`, { ignoreHTTPSErrors: true, timeout: budget(world) });
   const body = await response.json();
   return String(body.Text || body.HTML || '');
 }
 
 module.exports = {
   budget,
+  lookupBudget,
+  mailBudget,
+  long,
   clean,
   listed,
   siteRoot,

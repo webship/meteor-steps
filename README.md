@@ -130,9 +130,15 @@ worldParameters: {
     editor: { username: 'editor', email: 'editor@example.com', password: process.env.CMS_EDITOR_PASSWORD || 'dD.123123ddd' },
     viewer: { username: 'viewer', email: 'viewer@example.com', password: process.env.CMS_VIEWER_PASSWORD || 'dD.123123ddd' },
   },
+  // How long the steps wait, in ms: webship-js's waitBudget lengths (WEBSHIP_WAIT_<KIND> wins), and the pack's own
+  // for a step that does a whole flow and for a mail (METEOR_WAIT_LONG, METEOR_WAIT_MAIL win).
+  timeouts: { lookup: 5000, step: 10000, page: 30000 },
+  meteor: { waits: { long: 120000, mail: 30000 } },
   // … webship-js's own parameters (minWaitTime, screenshot …)
 },
 ```
+
+The pack needs webship-js 2.0.23 or later: its waits are webship-js's `waitBudget`, `readUntil`, `OWN_LENGTH` and `withinTimeLimit`.
 
 No browser console noise has to be left out: the test app answers every page with 200 and ships a favicon. This
 repository's own [`cucumber.js`](cucumber.js) is a whole example.
