@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 (2026-12-28)
+
+- Smart waits from webship-js in place of waitForTimeout and deadline loops (#6).
+- Needs webship-js ^2.0.25.
+
 ## 2.0.1
 
 - #3 Fix removing the accounts of the test app: the server stopped at startup and the accounts stayed. The build
